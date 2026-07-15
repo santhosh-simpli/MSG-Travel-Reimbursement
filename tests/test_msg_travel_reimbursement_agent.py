@@ -1,0 +1,287 @@
+import io
+import json
+import sys
+import types
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+NOTEBOOK = ROOT / "MSG_Travel_Reimbursement_Agent.ipynb"
+HTML_OUTPUT = ROOT / "MSG_Travel_Reimbursement_Agent.html"
+
+
+class HTML:
+    def __init__(self, data):
+        self.data = data
+
+    def _repr_html_(self):
+        return self.data
+
+
+def install_ipython_stub():
+    ipython = types.ModuleType("IPython")
+    display_module = types.ModuleType("IPython.display")
+    display_module.HTML = HTML
+    display_module.display = lambda *objects: None
+    ipython.display = display_module
+    sys.modules["IPython"] = ipython
+    sys.modules["IPython.display"] = display_module
+
+
+def execute_notebook():
+    install_ipython_stub()
+    namespace = {"__name__": "__main__"}
+    notebook = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
+    stdout_by_cell = {}
+
+    for index, cell in enumerate(notebook["cells"]):
+        if cell.get("cell_type") != "code":
+            continue
+        source = "".join(cell.get("source", []))
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            exec(compile(source, f"{NOTEBOOK.name}:cell-{index}", "exec"), namespace)
+        if buffer.getvalue():
+            stdout_by_cell[index] = buffer.getvalue()
+
+    return namespace, stdout_by_cell
+
+
+class TravelReimbursementAgentTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ns, cls.stdout_by_cell = execute_notebook()
+        cls.agent = cls.ns["agent"]
+        cls.results = cls.ns["results"]
+        cls.required_fields = cls.ns["REQUIRED_OUTPUT_FIELDS"]
+
+    def result_for(self, claim_id):
+        return next(result for result in self.results if result["claim_id"] == claim_id)
+
+    def assert_result_contract(self, result):
+        self.assertEqual(list(result.keys()), self.required_fields)
+        self.assertIn(result["decision"], self.ns["VALID_DECISIONS"])
+        self.assertIsInstance(result["approved_amount"], float)
+        self.assertIsInstance(result["deducted_amount"], float)
+        self.assertIsInstance(result["missing_docs"], list)
+        self.assertIsInstance(result["policy_refs"], list)
+        self.assertIsInstance(result["tools_used"], list)
+        self.assertGreaterEqual(result["confidence"], 0)
+        self.assertLessEqual(result["confidence"], 1)
+        self.assertIn("output_validator_tool", result["tools_used"])
+
+    def test_all_assignment_claims_have_required_output_contract(self):
+        self.assertEqual(len(self.results), 5)
+        self.assertEqual({result["claim_id"] for result in self.results}, {"CLM-001", "CLM-002", "CLM-003", "CLM-004", "CLM-005"})
+        for result in self.results:
+            self.assert_result_contract(result)
+
+    def test_assignment_claim_decisions_and_amounts_are_policy_correct(self):
+        expected = {
+            "CLM-001": ("APPROVE", 1110.0, 0.0, []),
+            "CLM-002": ("REJECT", 0.0, 380.0, []),
+            "CLM-003": ("PARTIAL_APPROVE", 840.0, 100.0, []),
+            "CLM-004": ("MANUAL_REVIEW", 3000.0, 0.0, ["lodging: Hotel, 3 nights"]),
+            "CLM-005": ("MANUAL_REVIEW", 75.0, 145.0, ["meals: Client dinner for 4 (business development)"]),
+        }
+
+        for claim_id, (decision, approved, deducted, missing_docs) in expected.items():
+            result = self.result_for(claim_id)
+            self.assertEqual(result["decision"], decision)
+            self.assertEqual(result["approved_amount"], approved)
+            self.assertEqual(result["deducted_amount"], deducted)
+            self.assertEqual(result["missing_docs"], missing_docs)
+
+    def test_assignment_claim_policy_references_cover_key_rules(self):
+        self.assertIn("POL-APR-02", self.result_for("CLM-001")["policy_refs"])
+        self.assertIn("POL-CAT-02", self.result_for("CLM-002")["policy_refs"])
+        self.assertIn("POL-PD-02", self.result_for("CLM-003")["policy_refs"])
+        self.assertIn("POL-AIR-01", self.result_for("CLM-004")["policy_refs"])
+        self.assertIn("POL-RCT-02", self.result_for("CLM-004")["policy_refs"])
+        self.assertIn("POL-APR-03", self.result_for("CLM-004")["policy_refs"])
+        self.assertIn("POL-RCT-02", self.result_for("CLM-005")["policy_refs"])
+        self.assertIn("POL-PD-01", self.result_for("CLM-005")["policy_refs"])
+
+    def test_final_notebook_output_is_valid_json_array_for_all_claims(self):
+        final_stdout = self.stdout_by_cell[17]
+        parsed = json.loads(final_stdout)
+        self.assertEqual(parsed, self.results)
+
+    def test_extract_count_reads_explicit_units_and_uses_default_otherwise(self):
+        extract_count = self.ns["extract_count"]
+        self.assertEqual(extract_count("Hotel, 3 nights", "night", 2), 3)
+        self.assertEqual(extract_count("Meals, 2 days @ $70/day", "day", 3), 2)
+        self.assertEqual(extract_count("Hotel stay", "night", 2), 2)
+
+    def test_receipt_tool_does_not_require_low_value_non_air_lodging_receipt(self):
+        receipt_tool = self.ns["receipt_completeness_tool"]
+        claim = {
+            "claim_id": "TST-LOW-RCT",
+            "trip_start": "2026-06-01",
+            "trip_end": "2026-06-01",
+            "submitted": "2026-06-02",
+            "items": [
+                {"category": "meals", "description": "Coffee", "amount": 20.0, "receipt_attached": False}
+            ],
+        }
+        result = receipt_tool(claim)
+        self.assertFalse(result["manual_review"])
+        self.assertEqual(result["missing_docs"], [])
+
+    def test_per_diem_tool_uses_explicit_lodging_nights(self):
+        per_diem_tool = self.ns["per_diem_limit_tool"]
+        claim = next(claim for claim in self.ns["CLAIMS"] if claim["claim_id"] == "CLM-004")
+        result = per_diem_tool(claim)
+        lodging_line = next(line for line in result["line_results"] if line["category"] == "lodging")
+        self.assertEqual(lodging_line["units"], 3)
+        self.assertEqual(lodging_line["cap"], 600.0)
+        self.assertEqual(lodging_line["deduct_amount"], 0.0)
+
+    def test_output_validator_rejects_invalid_decision(self):
+        validator = self.ns["output_validator_tool"]
+        result = dict(self.result_for("CLM-001"))
+        result["decision"] = "ESCALATE"
+        with self.assertRaises(ValueError):
+            validator(result)
+
+    def test_output_validator_rejects_missing_or_reordered_fields(self):
+        validator = self.ns["output_validator_tool"]
+        result = dict(self.result_for("CLM-001"))
+        result.pop("tools_used")
+        with self.assertRaises(ValueError):
+            validator(result)
+
+    def evaluate_custom_claim(self, claim):
+        result = self.agent.evaluate_claim(claim)
+        self.assert_result_contract(result)
+        return result
+
+    def test_ground_transport_over_cap_partially_approves(self):
+        result = self.evaluate_custom_claim(
+            {
+                "claim_id": "TST-GROUND",
+                "employee": "Test",
+                "purpose": "Client visit",
+                "trip_start": "2026-06-01",
+                "trip_end": "2026-06-01",
+                "submitted": "2026-06-10",
+                "items": [
+                    {"category": "ground_transport", "description": "Taxi for client visit", "amount": 90.0, "receipt_attached": True}
+                ],
+            }
+        )
+        self.assertEqual(result["decision"], "PARTIAL_APPROVE")
+        self.assertEqual(result["approved_amount"], 50.0)
+        self.assertEqual(result["deducted_amount"], 40.0)
+        self.assertIn("POL-PD-03", result["policy_refs"])
+
+    def test_missing_required_receipt_routes_to_manual_review(self):
+        result = self.evaluate_custom_claim(
+            {
+                "claim_id": "TST-RCT",
+                "employee": "Test",
+                "purpose": "Conference travel",
+                "trip_start": "2026-06-01",
+                "trip_end": "2026-06-01",
+                "submitted": "2026-06-02",
+                "items": [
+                    {"category": "conference_fees", "description": "Conference pass", "amount": 200.0, "receipt_attached": False}
+                ],
+            }
+        )
+        self.assertEqual(result["decision"], "MANUAL_REVIEW")
+        self.assertIn("conference_fees: Conference pass", result["missing_docs"])
+        self.assertIn("POL-RCT-02", result["policy_refs"])
+
+    def test_late_claim_routes_to_manual_review(self):
+        result = self.evaluate_custom_claim(
+            {
+                "claim_id": "TST-LATE",
+                "employee": "Test",
+                "purpose": "Late submission",
+                "trip_start": "2026-06-01",
+                "trip_end": "2026-06-01",
+                "submitted": "2026-07-15",
+                "items": [
+                    {"category": "meals", "description": "Meals, 1 day", "amount": 60.0, "receipt_attached": True}
+                ],
+            }
+        )
+        self.assertEqual(result["decision"], "MANUAL_REVIEW")
+        self.assertIn("POL-TIME-01", result["policy_refs"])
+
+    def test_unknown_category_routes_to_manual_review(self):
+        result = self.evaluate_custom_claim(
+            {
+                "claim_id": "TST-UNKNOWN",
+                "employee": "Test",
+                "purpose": "Ambiguous claim",
+                "trip_start": "2026-06-01",
+                "trip_end": "2026-06-01",
+                "submitted": "2026-06-03",
+                "items": [
+                    {"category": "office_supplies", "description": "Notebook", "amount": 20.0, "receipt_attached": False}
+                ],
+            }
+        )
+        self.assertEqual(result["decision"], "MANUAL_REVIEW")
+        self.assertIn("office_supplies is not explicitly mapped", result["explanation"])
+
+    def test_director_threshold_routes_to_manual_review_even_when_compliant(self):
+        result = self.evaluate_custom_claim(
+            {
+                "claim_id": "TST-HIGH",
+                "employee": "Test",
+                "purpose": "Large conference event",
+                "trip_start": "2026-06-01",
+                "trip_end": "2026-06-04",
+                "submitted": "2026-06-05",
+                "items": [
+                    {"category": "conference_fees", "description": "Registration and workshop", "amount": 2100.0, "receipt_attached": True}
+                ],
+            }
+        )
+        self.assertEqual(result["decision"], "MANUAL_REVIEW")
+        self.assertIn("POL-APR-03", result["policy_refs"])
+
+    def test_business_class_airfare_routes_to_manual_review_without_auto_deduction(self):
+        result = self.evaluate_custom_claim(
+            {
+                "claim_id": "TST-AIR",
+                "employee": "Test",
+                "purpose": "Executive travel",
+                "trip_start": "2026-06-01",
+                "trip_end": "2026-06-02",
+                "submitted": "2026-06-03",
+                "items": [
+                    {"category": "airfare", "description": "Business class airfare", "amount": 900.0, "receipt_attached": True}
+                ],
+            }
+        )
+        self.assertEqual(result["decision"], "MANUAL_REVIEW")
+        self.assertEqual(result["deducted_amount"], 0.0)
+        self.assertIn("POL-AIR-01", result["policy_refs"])
+
+
+class HtmlGenerationTests(unittest.TestCase):
+    def test_html_generator_outputs_interactive_policy_qa_surface(self):
+        import run_notebook_as_html
+
+        run_notebook_as_html.main()
+        html_text = HTML_OUTPUT.read_text(encoding="utf-8")
+
+        self.assertIn("Evaluate Claims And Ask Policy Questions", html_text)
+        self.assertIn("id=\"policyChat\"", html_text)
+        self.assertIn("data-question=\"Can I claim a $220 client dinner with no receipt?\"", html_text)
+        self.assertIn("function answerPolicyQuestion", html_text)
+        self.assertIn("POL-CAT-02", html_text)
+        self.assertNotIn("Code Cell 14", html_text)
+        self.assertNotIn("Code Cell 17", html_text)
+        self.assertIn("<h2>Sample Outputs</h2>", html_text)
+        self.assertIn("<h2>Final Structured Results</h2>", html_text)
+
+
+if __name__ == "__main__":
+    unittest.main()
