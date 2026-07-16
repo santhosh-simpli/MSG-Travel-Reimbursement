@@ -1,0 +1,13 @@
+file 'C:/AI Developers/MSG-TravelReimbursement/demo/architecture-flow.png'
+duration 8
+file 'C:/AI Developers/MSG-TravelReimbursement/demo/converted/01-home.png'
+duration 8
+file 'C:/AI Developers/MSG-TravelReimbursement/demo/converted/02-evaluated.png'
+duration 11
+file 'C:/AI Developers/MSG-TravelReimbursement/demo/converted/03-question-typed.png'
+duration 7
+file 'C:/AI Developers/MSG-TravelReimbursement/demo/converted/04-policy-answer.png'
+duration 10
+file 'C:/AI Developers/MSG-TravelReimbursement/demo/converted/02-evaluated.png'
+duration 14
+file 'C:/AI Developers/MSG-TravelReimbursement/demo/converted/02-evaluated.png'

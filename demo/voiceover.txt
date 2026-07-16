@@ -1,0 +1,13 @@
+This is the MSG Travel Reimbursement Agent demo.
+
+The architecture is simple. A user submits claim JSON through the local interface. The agent validates the claim, checks the embedded travel policy, runs deterministic tools for receipts, per diem limits, airfare class, timeliness, and approval thresholds, and then returns a structured recommendation.
+
+Now we load a sample claim. The claim details are visible in JSON format, including the claim number, employee, trip dates, and expense items.
+
+When Evaluate Claim is selected, the agent returns the decision, approved amount, deductions, missing documents, policy references, confidence, explanation, and tools used.
+
+The same interface also supports policy questions. Here, we ask whether business class airfare is reimbursable.
+
+The agent answers with policy-based reasoning and routes business or first-class airfare to manual review when approval needs to be checked.
+
+This confirms the prototype is a working AI-assisted claim evaluator with clear, auditable output for users and reviewers.
