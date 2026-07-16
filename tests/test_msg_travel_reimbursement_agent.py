@@ -8,8 +8,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOK = ROOT / "MSG_Travel_Reimbursement_Agent.ipynb"
-HTML_OUTPUT = ROOT / "MSG_Travel_Reimbursement_Agent.html"
+NOTEBOOK = ROOT / "santhoshguptam.ipynb"
+HTML_OUTPUT = ROOT / "santhosh_Travel_Reimbursement_Agent.html"
 
 
 class HTML:
@@ -70,6 +70,8 @@ class TravelReimbursementAgentTests(unittest.TestCase):
         self.assertIsInstance(result["tools_used"], list)
         self.assertGreaterEqual(result["confidence"], 0)
         self.assertLessEqual(result["confidence"], 1)
+        self.assertIn("llm_tool_planner", result["tools_used"])
+        self.assertIn("llm_explanation_tool", result["tools_used"])
         self.assertIn("output_validator_tool", result["tools_used"])
 
     def test_all_assignment_claims_have_required_output_contract(self):
@@ -103,6 +105,43 @@ class TravelReimbursementAgentTests(unittest.TestCase):
         self.assertIn("POL-APR-03", self.result_for("CLM-004")["policy_refs"])
         self.assertIn("POL-RCT-02", self.result_for("CLM-005")["policy_refs"])
         self.assertIn("POL-PD-01", self.result_for("CLM-005")["policy_refs"])
+
+    def test_audit_trails_record_context_tools_and_intermediate_checks(self):
+        audit_trails = self.ns["audit_trails"]
+        self.assertEqual(set(audit_trails), {"CLM-001", "CLM-002", "CLM-003", "CLM-004", "CLM-005"})
+
+        clm_004_audit = audit_trails["CLM-004"]
+        phases = {entry["phase"] for entry in clm_004_audit}
+        tools = {entry["tool"] for entry in clm_004_audit}
+        retrieved_refs = {
+            context["policy_id"]
+            for entry in clm_004_audit
+            for context in entry["retrieved_context"]
+        }
+
+        self.assertIn("planning", phases)
+        self.assertIn("context_retrieval", phases)
+        self.assertIn("intermediate_check", phases)
+        self.assertIn("synthesis", phases)
+        self.assertIn("validation", phases)
+        self.assertIn("policy_lookup_tool", tools)
+        self.assertIn("receipt_completeness_tool", tools)
+        self.assertIn("output_validator_tool", tools)
+        self.assertIn("POL-AIR-01", retrieved_refs)
+        self.assertIn("POL-RCT-02", retrieved_refs)
+        self.assertTrue(any("missing" in json.dumps(entry["intermediate_check"]).lower() for entry in clm_004_audit))
+
+    def test_local_mcp_tool_registry_calls_registered_policy_tools(self):
+        registry = self.ns["MCP_TOOL_REGISTRY"]
+        mcp_call_tool = self.ns["mcp_call_tool"]
+
+        self.assertIn("policy_lookup_tool", registry)
+        self.assertIn("description", registry["policy_lookup_tool"])
+
+        item = {"category": "airfare", "description": "Economy airfare", "amount": 300.0, "receipt_attached": True}
+        result = mcp_call_tool("policy_lookup_tool", item)
+        self.assertEqual(result["tool"], "policy_lookup_tool")
+        self.assertIn("POL-AIR-01", result["policy_refs"])
 
     def test_final_notebook_output_is_valid_json_array_for_all_claims(self):
         final_stdout = self.stdout_by_cell[17]
@@ -276,11 +315,87 @@ class HtmlGenerationTests(unittest.TestCase):
         self.assertIn("id=\"policyChat\"", html_text)
         self.assertIn("data-question=\"Can I claim a $220 client dinner with no receipt?\"", html_text)
         self.assertIn("function answerPolicyQuestion", html_text)
+        self.assertIn("<strong>Answer:</strong>", html_text)
+        self.assertIn("<strong>Reason:</strong>", html_text)
+        self.assertIn("<strong>Next step:</strong>", html_text)
         self.assertIn("POL-CAT-02", html_text)
         self.assertNotIn("Code Cell 14", html_text)
         self.assertNotIn("Code Cell 17", html_text)
         self.assertIn("<h2>Sample Outputs</h2>", html_text)
         self.assertIn("<h2>Final Structured Results</h2>", html_text)
+
+    def test_html_generator_outputs_claim_summary_and_reasoning_note(self):
+        import run_notebook_as_html
+
+        run_notebook_as_html.main()
+        html_text = HTML_OUTPUT.read_text(encoding="utf-8")
+
+        self.assertIn('id="claimSummary"', html_text)
+        self.assertIn('class="claim-response-panel"', html_text)
+        self.assertIn('id="responseStatus"', html_text)
+        self.assertIn('class="summary-box"', html_text)
+        self.assertIn('class="summary-box summary-explanation"', html_text)
+        self.assertIn('class="summary-box summary-suggestion"', html_text)
+        self.assertIn('id="summarySuggestion"', html_text)
+        self.assertIn("Generated Response", html_text)
+        self.assertIn("Claim ID", html_text)
+        self.assertIn("Decision", html_text)
+        self.assertIn("Explanation", html_text)
+        self.assertIn("Auto-Approval Next Step", html_text)
+        self.assertIn("Reason:", html_text)
+        self.assertIn("Output JSON", html_text)
+        self.assertIn("Deterministic policy tools calculate amounts and routing", html_text)
+        self.assertIn("AI-style reasoning is used only for explanations and policy Q&A", html_text)
+        self.assertLess(html_text.index('id="claimSummary"'), html_text.index('id="claimResult"'))
+
+    def test_demo_claim_upload_flow_is_wired_end_to_end(self):
+        import run_notebook_as_html
+
+        run_notebook_as_html.main()
+        html_text = HTML_OUTPUT.read_text(encoding="utf-8")
+
+        self.assertIn('id="claimFile" type="file" accept="application/json,.json,text/csv,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xlsx"', html_text)
+        self.assertIn('document.getElementById("claimFile").addEventListener("change", async (event) =>', html_text)
+        self.assertIn("function claimFromCsv(text)", html_text)
+        self.assertIn("async function claimFromXlsx(arrayBuffer)", html_text)
+        self.assertIn("async function unzipXlsxEntries(arrayBuffer)", html_text)
+        self.assertIn("function rowsFromWorksheetXml(sheetXml, sharedStrings)", html_text)
+        self.assertIn("function claimFromForm()", html_text)
+        self.assertIn("function claimFromApiRequestBody(text)", html_text)
+        self.assertIn("parseCsvRows(text)", html_text)
+        self.assertIn('id="formClaimId"', html_text)
+        self.assertIn('id="formItems"', html_text)
+        self.assertIn('id="useFormClaim"', html_text)
+        self.assertIn('id="apiRequestInput"', html_text)
+        self.assertIn('id="useApiRequest"', html_text)
+        self.assertIn("POST /api/evaluate-claim", html_text)
+        self.assertIn("await claimFromXlsx(await file.arrayBuffer())", html_text)
+        self.assertIn("setClaimInputFromObject(claimFromCsv(text)", html_text)
+        self.assertIn("setClaimInputFromObject(claimFromForm(),", html_text)
+        self.assertIn("setClaimInputFromObject(claimFromApiRequestBody(apiRequestInput.value)", html_text)
+        self.assertIn("const claim = validateClaimShape(JSON.parse(claimInput.value));", html_text)
+        self.assertIn("const result = evaluateClaim(claim);", html_text)
+        self.assertIn("renderClaimSummary(result);", html_text)
+        self.assertIn('document.getElementById("summaryClaimId").textContent = result.claim_id', html_text)
+        self.assertIn('document.getElementById("summaryExplanation").innerHTML = `<strong>Reason:</strong>', html_text)
+        self.assertIn("function autoApprovalSuggestion(result)", html_text)
+        self.assertIn('document.getElementById("summarySuggestion").textContent = autoApprovalSuggestion(result);', html_text)
+        self.assertIn("claimResult.textContent = JSON.stringify(result, null, 2);", html_text)
+
+    def test_html_generator_outputs_visible_audit_trail(self):
+        import run_notebook_as_html
+
+        run_notebook_as_html.main()
+        html_text = HTML_OUTPUT.read_text(encoding="utf-8")
+
+        self.assertIn('id="claimAuditTrail"', html_text)
+        self.assertIn("Audit Trail", html_text)
+        self.assertIn("function buildClaimAuditTrail", html_text)
+        self.assertIn("function renderAuditTrail", html_text)
+        self.assertIn("Retrieved context:", html_text)
+        self.assertIn("intermediate_check", html_text)
+        self.assertIn("tools_called", html_text)
+        self.assertIn("window.lastClaimAuditTrail = buildClaimAuditTrail", html_text)
 
 
 if __name__ == "__main__":

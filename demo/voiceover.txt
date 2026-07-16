@@ -1,13 +1,17 @@
-This is the MSG Travel Reimbursement Agent demo.
+This is the Santhosh Travel Reimbursement Agent demo.
 
-The architecture is simple. A user submits claim JSON through the local interface. The agent validates the claim, checks the embedded travel policy, runs deterministic tools for receipts, per diem limits, airfare class, timeliness, and approval thresholds, and then returns a structured recommendation.
+The app reviews travel reimbursement claims against policy rules, receipts, per diem limits, airfare exceptions, submission timing, and approval thresholds.
 
-Now we load a sample claim. The claim details are visible in JSON format, including the claim number, employee, trip dates, and expense items.
+The architecture is lightweight. A single Jupyter notebook is the source of truth for policy rules, sample claims, tools, tests, dashboard, and final JSON results. The generated browser app gives reviewers a clean interface for claim upload, policy questions, audit trail, and raw output JSON.
 
-When Evaluate Claim is selected, the agent returns the decision, approved amount, deductions, missing documents, policy references, confidence, explanation, and tools used.
+The tech stack is simple: Python for the notebook, policy tools, validation, and tests; HTML, CSS, and JavaScript for the local app; and an optional direct LLM API layer for tool planning and explanations. Amount calculations and routing decisions stay deterministic.
 
-The same interface also supports policy questions. Here, we ask whether business class airfare is reimbursable.
+The agent flow starts with claim JSON. The planner selects tools, the agent retrieves POL-star policy context, then runs receipt checks, category eligibility, per diem limits, airfare class checks, timeliness, and approval threshold checks. A synthesizer creates the decision, and a validator confirms the exact required JSON schema.
 
-The agent answers with policy-based reasoning and routes business or first-class airfare to manual review when approval needs to be checked.
+In the live app, the user can paste or upload a claim and select Evaluate Claim. The response panel shows claim ID, decision, reason, next step for auto approval, audit trail, and structured JSON.
 
-This confirms the prototype is a working AI-assisted claim evaluator with clear, auditable output for users and reviewers.
+The audit trail records context retrieved, tools called, intermediate checks, synthesis, and validation. It uses a lightweight MCP-style registry, so each policy tool has a name, description, handler, and structured result.
+
+The policy Q and A panel gives brief grounded answers. For example, business class airfare routes to Manual Review unless pre-approval can be confirmed.
+
+The final prototype is runnable, auditable, policy-grounded, and validated with tests.

@@ -1,9 +1,9 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MSG Travel Demo Recorder</title>
+  <title>santhosh Travel Demo Recorder</title>
   <style>
     :root {
       color-scheme: light;
@@ -40,7 +40,7 @@
   <canvas id="stage" width="1280" height="720"></canvas>
   <div class="status" id="status">Preparing recorder...</div>
   <script>
-    const frames = [{"type":"architecture","title":"Agent Architecture Flow","text":"Claim JSON moves through validation, policy lookup, deterministic tools, decision logic, and structured reviewer output.","badge":"architecture: end-to-end policy evaluation","duration":8},{"image":"01-home.png","title":"MSG Travel Reimbursement Agent","text":"Live claim intake screen: the user can paste JSON, upload a claim file, or load a sample.","duration":8},{"image":"02-evaluated.png","title":"Structured Claim Recommendation","text":"The agent evaluates CLM-001 and returns decision, approved amount, deductions, policy refs, confidence, explanation, and tools used.","badge":"decision: APPROVE","duration":11},{"image":"03-question-typed.png","title":"Policy Q&A","text":"The same interface supports natural-language policy questions grounded in the embedded travel policy document.","duration":7},{"image":"04-policy-answer.png","title":"Policy-Based Reasoning","text":"Business or first-class airfare is routed to Manual Review with policy references, making the recommendation easy to audit.","badge":"handling: Manual Review","duration":10},{"image":"02-evaluated.png","title":"Ready For Demo","text":"The prototype works as an AI-assisted reimbursement reviewer with deterministic policy math and structured JSON output.","duration":14}];
+    const frames = [{"type":"architecture","title":"Agent Architecture Flow","text":"Claim JSON moves through validation, policy lookup, deterministic tools, decision logic, and structured reviewer output.","badge":"architecture: end-to-end policy evaluation","duration":8},{"image":"01-home.png","title":"Santhosh Travel Reimbursement Agent","text":"Live claim intake screen: the user can paste JSON, upload a claim file, or load a sample.","duration":8},{"image":"02-evaluated.png","title":"Structured Claim Recommendation","text":"The agent evaluates CLM-001 and returns decision, approved amount, deductions, policy refs, confidence, explanation, and tools used.","badge":"decision: APPROVE","duration":11},{"image":"03-question-typed.png","title":"Policy Q&A","text":"The same interface supports natural-language policy questions grounded in the embedded travel policy document.","duration":7},{"image":"04-policy-answer.png","title":"Policy-Based Reasoning","text":"Business or first-class airfare is routed to Manual Review with policy references, making the recommendation easy to audit.","badge":"handling: Manual Review","duration":10},{"image":"02-evaluated.png","title":"Ready For Demo","text":"The prototype works as an AI-assisted reimbursement reviewer with deterministic policy math and structured JSON output.","duration":14}];
     const audioFile = "voiceover.wav";
     const totalDuration = 58;
     const fps = 30;
@@ -103,7 +103,7 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#17202a";
       ctx.font = "800 42px Inter, Arial, sans-serif";
-      ctx.fillText("MSG Travel Reimbursement Agent", 58, 88);
+      ctx.fillText("Santhosh Travel Reimbursement Agent", 58, 88);
       ctx.fillStyle = "#53606f";
       ctx.font = "400 22px Inter, Arial, sans-serif";
       ctx.fillText("Architecture flow from claim intake to auditable recommendation", 60, 124);
@@ -295,7 +295,7 @@
         const response = await fetch("/save", { method: "POST", body: blob });
         if (!response.ok) throw new Error(await response.text());
         statusEl.textContent = "Saved video.";
-        document.title = "MSG demo video saved";
+        document.title = "santhosh demo video saved";
       };
 
       recorder.start(250);
@@ -318,7 +318,7 @@
     run().catch((error) => {
       console.error(error);
       statusEl.textContent = error.message;
-      document.title = "MSG demo video failed";
+      document.title = "santhosh demo video failed";
     });
   </script>
 </body>

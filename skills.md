@@ -1,14 +1,14 @@
-# MSG Travel Claim Skill
+# Santhosh Travel Claim Skill
 
 ## Skill
 
-- **Name:** MSG-travel-claim
-- **Purpose:** Evaluate employee travel reimbursement claims against the embedded MSG travel policy, receipts, per-diem limits, approval thresholds, and manual-review rules.
+- **Name:** santhosh-travel-claim
+- **Purpose:** Evaluate employee travel reimbursement claims against the embedded santhosh travel policy, receipts, per-diem limits, approval thresholds, and manual-review rules.
 
 ## Plugin
 
-- **Name:** MSG-travelClaim
-- **Purpose:** Provide the runnable MSG Travel Reimbursement Agent interface, claim evaluation workflow, policy Q&A, dashboard, and structured JSON outputs.
+- **Name:** santhosh-travelClaim
+- **Purpose:** Provide the runnable Santhosh Travel Reimbursement Agent interface, claim evaluation workflow, policy Q&A, dashboard, and structured JSON outputs.
 
 ## Core Capabilities
 
@@ -22,7 +22,7 @@
 
 ## Primary Files
 
-- `MSG_Travel_Reimbursement_Agent.ipynb`
-- `MSG_Travel_Reimbursement_Agent.html`
+- `santhoshguptam.ipynb`
+- `santhosh_Travel_Reimbursement_Agent.html`
 - `run_notebook_as_html.py`
 - `tests/test_msg_travel_reimbursement_agent.py`

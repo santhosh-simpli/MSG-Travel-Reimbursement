@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Santhosh Demo Storyboard</title>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #53606f;
+      --blue: #1767d8;
+      --green: #12805c;
+      --line: #d0d7de;
+      --bg: #f3f6fa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+    }
+    .scene {
+      width: 1280px;
+      height: 720px;
+      padding: 54px 64px;
+      display: none;
+      position: relative;
+    }
+    .scene.active { display: block; }
+    h1 {
+      margin: 0;
+      font-size: 44px;
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+    .sub {
+      margin-top: 14px;
+      width: 900px;
+      font-size: 24px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+    .dark {
+      background: var(--ink);
+      color: white;
+    }
+    .dark .sub { color: #dbeafe; }
+    .hero-card {
+      margin-top: 80px;
+      padding: 34px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.18);
+      width: 1080px;
+    }
+    .chips {
+      display: flex;
+      gap: 16px;
+      margin-top: 42px;
+    }
+    .chip {
+      padding: 14px 18px;
+      border-radius: 10px;
+      background: #eef5ff;
+      color: var(--blue);
+      font-weight: 700;
+      font-size: 19px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+      margin-top: 58px;
+    }
+    .card {
+      min-height: 138px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(23, 32, 42, .08);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      color: var(--blue);
+      font-size: 25px;
+    }
+    .card p, .card li {
+      margin: 0;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.35;
+    }
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 18px;
+      margin-top: 78px;
+    }
+    .step {
+      min-height: 160px;
+      border: 2px solid var(--blue);
+      border-radius: 12px;
+      background: white;
+      padding: 18px;
+    }
+    .num {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--blue);
+      color: white;
+      font-weight: 800;
+      font-size: 22px;
+      margin-bottom: 14px;
+    }
+    .step strong {
+      display: block;
+      font-size: 21px;
+      margin-bottom: 8px;
+    }
+    .step span {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.25;
+    }
+    .table {
+      margin-top: 48px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: white;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 220px 310px 1fr;
+      min-height: 62px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      font-size: 18px;
+    }
+    .row:last-child { border-bottom: 0; }
+    .row div { padding: 0 22px; }
+    .row div:nth-child(1) { color: var(--blue); font-weight: 800; }
+    .row div:nth-child(2) { font-weight: 700; }
+    .row div:nth-child(3) { color: var(--muted); }
+    .banner {
+      position: absolute;
+      left: 86px;
+      bottom: 54px;
+      right: 86px;
+      padding: 18px 26px;
+      border-radius: 12px;
+      background: #e6f6ef;
+      color: var(--green);
+      font-size: 21px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 26px;
+      margin-top: 78px;
+    }
+    .stat {
+      background: white;
+      border-radius: 14px;
+      padding: 28px;
+      min-height: 130px;
+      border: 1px solid rgba(255,255,255,.18);
+    }
+    .stat b {
+      display: block;
+      color: var(--blue);
+      font-size: 48px;
+      margin-bottom: 8px;
+    }
+    .stat span {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 19px;
+    }
+  </style>
+</head>
+<body>
+  <section class="scene dark" data-scene="title">
+    <div class="hero-card">
+      <h1>Santhosh Travel Reimbursement Agent</h1>
+      <p class="sub">AI-assisted claim evaluation with policy-grounded decisions, audit trail, and structured JSON output.</p>
+      <div class="chips">
+        <div class="chip">Claim JSON</div>
+        <div class="chip">Policy Tools</div>
+        <div class="chip">MCP-style Registry</div>
+        <div class="chip">Audit Trail</div>
+        <div class="chip">Final JSON</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="architecture">
+    <h1>Application Architecture</h1>
+    <p class="sub">A single notebook and generated browser UI share the same policy-grounded evaluation workflow.</p>
+    <div class="grid">
+      <div class="card"><h2>Browser UI</h2><p>Claim upload, generated response, Policy Q&A, audit trail, and raw JSON output.</p></div>
+      <div class="card"><h2>Notebook Core</h2><p>Policy rules, sample claims, tools, dashboard, design notes, and final results.</p></div>
+      <div class="card"><h2>Policy Context</h2><p>Embedded Appendix A rules with stable POL-* references for traceability.</p></div>
+      <div class="card"><h2>Tool Layer</h2><p>Receipts, category eligibility, per diem caps, airfare, timeliness, thresholds.</p></div>
+      <div class="card"><h2>Decision Engine</h2><p>Approve, Partial Approve, Reject, or Manual Review based on grounded facts.</p></div>
+      <div class="card"><h2>Validated Output</h2><p>Exact structured JSON plus dashboard and reviewer-friendly explanation.</p></div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="tech">
+    <h1>Technology Stack</h1>
+    <p class="sub">A practical, local-first implementation with optional direct LLM API support.</p>
+    <div class="grid">
+      <div class="card"><h2>Python</h2><p>Notebook orchestration, policy tools, output validation, and tests.</p></div>
+      <div class="card"><h2>HTML / CSS / JS</h2><p>Generated browser interface, upload flow, claim summary, Q&A, audit panel.</p></div>
+      <div class="card"><h2>Direct LLM API</h2><p>Optional tool planning and explanation layer. Amount math remains deterministic.</p></div>
+      <div class="card"><h2>MCP-style Registry</h2><p>Named tool adapter with descriptions, handlers, and structured results.</p></div>
+      <div class="card"><h2>unittest</h2><p>Regression coverage for claims, edge cases, schema, and UI generation.</p></div>
+      <div class="card"><h2>Local Demo</h2><p>Runs from a notebook or static HTML server without production infrastructure.</p></div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="flow">
+    <h1>Agentic Evaluation Flow</h1>
+    <p class="sub">The LLM can choose tools, while policy calculations and output validation stay deterministic.</p>
+    <div class="flow">
+      <div class="step"><div class="num">1</div><strong>Intake</strong><span>JSON claim or file upload</span></div>
+      <div class="step"><div class="num">2</div><strong>Planner</strong><span>LLM tool plan or deterministic fallback</span></div>
+      <div class="step"><div class="num">3</div><strong>Context</strong><span>Retrieve POL-* policy rules</span></div>
+      <div class="step"><div class="num">4</div><strong>Tools</strong><span>Receipts, caps, airfare, timeliness, threshold</span></div>
+      <div class="step"><div class="num">5</div><strong>Synthesis</strong><span>Decision, amounts, confidence, explanation</span></div>
+      <div class="step"><div class="num">6</div><strong>Validator</strong><span>Exact required JSON schema</span></div>
+    </div>
+    <div class="banner">Manual Review handles missing docs, policy exceptions, late claims, unknown categories, and high-value claims.</div>
+  </section>
+
+  <section class="scene" data-scene="audit">
+    <h1>Audit Trail and MCP-Style Tools</h1>
+    <p class="sub">A separate audit structure records how each final recommendation was produced.</p>
+    <div class="table">
+      <div class="row"><div>planning</div><div>llm_tool_planner</div><div>Selected policy tools for the claim.</div></div>
+      <div class="row"><div>context</div><div>policy_lookup_tool</div><div>Retrieved stable POL-* context.</div></div>
+      <div class="row"><div>check</div><div>receipt_completeness_tool</div><div>Checked missing receipts and documentation.</div></div>
+      <div class="row"><div>check</div><div>per_diem_limit_tool</div><div>Calculated capped deductions.</div></div>
+      <div class="row"><div>synthesis</div><div>decision_synthesizer</div><div>Built the decision, amount, confidence, and reason.</div></div>
+      <div class="row"><div>validation</div><div>output_validator_tool</div><div>Verified the final required JSON contract.</div></div>
+    </div>
+  </section>
+
+  <section class="scene dark" data-scene="closing">
+    <h1>Ready for Demo</h1>
+    <p class="sub">Runnable notebook, live browser UI, policy-grounded results, audit trail, and passing tests.</p>
+    <div class="stats">
+      <div class="stat"><b>5</b><span>sample claims</span></div>
+      <div class="stat"><b>21</b><span>tests passing</span></div>
+      <div class="stat"><b>9</b><span>required fields</span></div>
+      <div class="stat"><b>POL-*</b><span>grounded references</span></div>
+    </div>
+  </section>
+
+  <script>
+    const scene = new URLSearchParams(location.search).get("scene") || "title";
+    document.querySelector(`[data-scene="${scene}"]`)?.classList.add("active");
+  </script>
+</body>
+</html>

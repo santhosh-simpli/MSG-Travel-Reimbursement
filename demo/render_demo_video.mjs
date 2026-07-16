@@ -9,50 +9,73 @@ const includeAudio = process.env.INCLUDE_AUDIO !== "0";
 const outputPath = join(
   outputDir,
   includeAudio
-    ? "MSG_Travel_Reimbursement_Agent_Demo_With_Voiceover.webm"
-    : "MSG_Travel_Reimbursement_Agent_Demo_Architecture_Silent.webm"
+    ? "santhosh_Travel_Reimbursement_Agent_Demo_With_Audio_Architecture_TechStack_Flow.webm"
+    : "santhosh_Travel_Reimbursement_Agent_Demo_Architecture_Silent.webm"
 );
 const port = Number(process.env.PORT || 8020);
 const audioFile = "voiceover.wav";
 
 const frames = [
   {
+    type: "title",
+    title: "Santhosh Travel Reimbursement Agent",
+    text: "AI-assisted reimbursement review with policy-grounded decisions, audit trail, and structured JSON output.",
+    badge: "demo: live app + architecture + flow",
+    duration: 8,
+  },
+  {
     type: "architecture",
-    title: "Agent Architecture Flow",
-    text: "Claim JSON moves through validation, policy lookup, deterministic tools, decision logic, and structured reviewer output.",
-    badge: "architecture: end-to-end policy evaluation",
-    duration: 8,
+    title: "Application Architecture",
+    text: "The browser UI and single notebook share one policy-grounded evaluation workflow with deterministic tools and optional LLM reasoning.",
+    badge: "architecture: notebook + generated UI",
+    duration: 14,
   },
   {
-    image: "01-home.png",
-    title: "MSG Travel Reimbursement Agent",
-    text: "Live claim intake screen: the user can paste JSON, upload a claim file, or load a sample.",
-    duration: 8,
+    type: "techStack",
+    title: "Technology Stack",
+    text: "Python powers the notebook and policy tools. HTML, CSS, and JavaScript power the local browser app. The optional direct LLM API layer handles planning and explanations only.",
+    badge: "stack: Python, JS, HTML, direct LLM API",
+    duration: 14,
   },
   {
-    image: "02-evaluated.png",
-    title: "Structured Claim Recommendation",
-    text: "The agent evaluates CLM-001 and returns decision, approved amount, deductions, policy refs, confidence, explanation, and tools used.",
-    badge: "decision: APPROVE",
+    type: "agentFlow",
+    title: "Agentic Evaluation Flow",
+    text: "The workflow plans tools, retrieves policy context, runs checks, synthesizes a decision, validates the schema, and records an audit trail.",
+    badge: "flow: planner -> tools -> validator",
+    duration: 15,
+  },
+  {
+    image: "santhosh-live-home.jpg",
+    title: "Live App: Claim Intake",
+    text: "The user can paste a claim JSON object, upload a JSON file, load a sample, or ask a policy question from the same interface.",
     duration: 11,
   },
   {
-    image: "03-question-typed.png",
+    image: "santhosh-live-evaluated.jpg",
+    title: "Generated Response",
+    text: "The output panel shows claim ID, decision, reason, auto-approval next step, audit trail, and the required raw JSON result.",
+    badge: "decision: APPROVE",
+    duration: 14,
+  },
+  {
+    type: "audit",
+    title: "Audit Trail and MCP-Style Tools",
+    text: "Every claim records retrieved policy context, tools called, intermediate checks, synthesis, and output validation outside the required final JSON schema.",
+    badge: "audit: context + tools + checks",
+    duration: 13,
+  },
+  {
+    image: "santhosh-live-policy-qa.jpg",
     title: "Policy Q&A",
-    text: "The same interface supports natural-language policy questions grounded in the embedded travel policy document.",
-    duration: 7,
-  },
-  {
-    image: "04-policy-answer.png",
-    title: "Policy-Based Reasoning",
-    text: "Business or first-class airfare is routed to Manual Review with policy references, making the recommendation easy to audit.",
+    text: "Policy questions return a brief answer, reason, next step, and stable POL-* references for reviewer traceability.",
     badge: "handling: Manual Review",
-    duration: 10,
+    duration: 13,
   },
   {
-    image: "02-evaluated.png",
+    type: "closing",
     title: "Ready For Demo",
-    text: "The prototype works as an AI-assisted reimbursement reviewer with deterministic policy math and structured JSON output.",
+    text: "The prototype is runnable, lightweight, policy-grounded, tested, and designed for a browser-based walkthrough.",
+    badge: "validated: 21 tests passing",
     duration: 14,
   },
 ];
@@ -61,6 +84,7 @@ const totalDuration = frames.reduce((sum, frame) => sum + frame.duration, 0);
 
 function mimeFor(filePath) {
   if (extname(filePath) === ".png") return "image/png";
+  if (extname(filePath) === ".jpg" || extname(filePath) === ".jpeg") return "image/jpeg";
   if (extname(filePath) === ".wav") return "audio/wav";
   if (extname(filePath) === ".js") return "text/javascript";
   return "text/html; charset=utf-8";
@@ -72,7 +96,7 @@ function recorderPage() {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MSG Travel Demo Recorder</title>
+  <title>santhosh Travel Demo Recorder</title>
   <style>
     :root {
       color-scheme: light;
@@ -137,7 +161,7 @@ function recorderPage() {
     const startButton = document.getElementById("startRecording");
     window.onerror = (message) => {
       statusEl.textContent = "Recorder error: " + message;
-      document.title = "MSG demo video failed";
+      document.title = "santhosh demo video failed";
     };
     statusEl.textContent = "Recorder script loaded.";
 
@@ -191,23 +215,58 @@ function recorderPage() {
       ctx.restore();
     }
 
-    function drawArchitecture(progress) {
+    function drawSceneBase(title, subtitle) {
       ctx.fillStyle = "#f3f6fa";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#17202a";
       ctx.font = "800 42px Inter, Arial, sans-serif";
-      ctx.fillText("MSG Travel Reimbursement Agent", 58, 88);
+      ctx.fillText(title, 58, 88);
       ctx.fillStyle = "#53606f";
       ctx.font = "400 22px Inter, Arial, sans-serif";
-      ctx.fillText("Architecture flow from claim intake to auditable recommendation", 60, 124);
+      wrapText(subtitle, 60, 124, 1040, 28);
+    }
+
+    function drawTitleScene(progress) {
+      ctx.fillStyle = "#17202a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const pulse = 0.5 + 0.5 * Math.sin(progress * Math.PI * 3);
+      ctx.fillStyle = "rgba(31, 111, 235, 0.18)";
+      roundRect(ctx, 70, 70, 1140, 580, 20);
+      ctx.fill();
+      ctx.fillStyle = "rgba(18, 128, 92, " + (0.10 + pulse * 0.08) + ")";
+      roundRect(ctx, 780, 120, 310, 310, 155);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 58px Inter, Arial, sans-serif";
+      wrapText("Santhosh Travel Reimbursement Agent", 110, 185, 860, 68);
+      ctx.fillStyle = "#dbeafe";
+      ctx.font = "400 28px Inter, Arial, sans-serif";
+      wrapText("AI-assisted claim evaluation with policy-grounded decisions, audit trail, and structured JSON output.", 114, 345, 840, 36);
+
+      const chips = ["Claim JSON", "Policy Tools", "MCP-style Registry", "Audit Trail", "Final JSON"];
+      chips.forEach((chip, index) => {
+        const x = 116 + index * 206;
+        const y = 500 + Math.sin(progress * Math.PI * 2 + index) * 4;
+        roundRect(ctx, x, y, 178, 46, 8);
+        ctx.fillStyle = index % 2 ? "#e6f6ef" : "#eef5ff";
+        ctx.fill();
+        ctx.fillStyle = index % 2 ? "#12805c" : "#1767d8";
+        ctx.font = "700 17px Inter, Arial, sans-serif";
+        ctx.fillText(chip, x + 16, y + 30);
+      });
+    }
+
+    function drawArchitecture(progress) {
+      drawSceneBase("Application Architecture", "The notebook and generated browser UI share the same policy-grounded evaluation workflow.");
 
       const nodes = [
-        ["Claim JSON", "User submits claim details", 80, 210],
-        ["Input Validation", "Required fields and expense items", 300, 210],
-        ["Policy Lookup", "Embedded POL-* document rules", 520, 210],
-        ["Policy Tools", "Receipts, caps, airfare, timing", 740, 210],
-        ["Decision Logic", "Approve, reject, partial, review", 960, 210],
-        ["Structured Output", "Decision, explanation, refs", 520, 430],
+        ["Browser UI", "Claim upload, summary, Q&A", 80, 210],
+        ["Notebook Core", "Single runnable .ipynb source", 300, 210],
+        ["Policy Context", "Embedded Appendix A POL-* rules", 520, 210],
+        ["Tool Layer", "Receipts, caps, airfare, timing", 740, 210],
+        ["Decision Engine", "Approve, partial, reject, review", 960, 210],
+        ["Dashboard + JSON", "Validated output and charts", 520, 430],
       ];
 
       const visible = Math.max(1, Math.ceil(progress * nodes.length));
@@ -252,6 +311,153 @@ function recorderPage() {
       ctx.fillStyle = "#12805c";
       ctx.font = "700 20px Inter, Arial, sans-serif";
       ctx.fillText("Reviewer receives clear JSON plus policy-backed explanation", 410, 625);
+    }
+
+    function drawTechStack(progress) {
+      drawSceneBase("Technology Stack", "A lightweight local-first implementation with optional direct LLM API support.");
+      const cards = [
+        ["Python", "Notebook orchestration, policy tools, validation, tests", "#eef5ff", "#1767d8"],
+        ["HTML / CSS / JavaScript", "Generated browser UI, claim upload, Policy Q&A, audit panel", "#e6f6ef", "#12805c"],
+        ["Direct LLM API", "Optional planner and explanation layer; deterministic math remains local", "#fff7ed", "#d97706"],
+        ["MCP-style Tool Registry", "Named local tool adapter for policy lookup and checks", "#f6f8fa", "#57606a"],
+        ["unittest", "21 regression tests for claims, schema, edge cases, and UI generation", "#ffebe9", "#cf222e"],
+      ];
+      cards.forEach(([title, body, fill, color], index) => {
+        const x = 76 + (index % 3) * 390;
+        const y = index < 3 ? 205 : 415;
+        const w = index < 3 ? 340 : 520;
+        const alpha = Math.min(1, Math.max(0.25, progress * 4 - index * 0.45));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        roundRect(ctx, x, y, w, 138, 10);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(23, 32, 42, 0.14)";
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = "800 25px Inter, Arial, sans-serif";
+        ctx.fillText(title, x + 22, y + 42);
+        ctx.fillStyle = "#344054";
+        ctx.font = "400 18px Inter, Arial, sans-serif";
+        wrapText(body, x + 22, y + 78, w - 44, 25);
+        ctx.restore();
+      });
+    }
+
+    function drawAgentFlow(progress) {
+      drawSceneBase("Agentic Evaluation Flow", "The LLM can choose tools, but policy calculations and output validation remain deterministic.");
+      const steps = [
+        ["1", "Intake", "JSON claim or file upload"],
+        ["2", "Planner", "LLM tool plan or deterministic fallback"],
+        ["3", "Context", "Retrieve POL-* rules"],
+        ["4", "Tools", "Receipts, caps, airfare, timeliness, threshold"],
+        ["5", "Synthesis", "Decision, amounts, confidence, explanation"],
+        ["6", "Validator", "Exact required JSON schema"],
+      ];
+      const y = 265;
+      steps.forEach(([num, title, body], index) => {
+        const x = 64 + index * 198;
+        const active = progress * steps.length >= index;
+        ctx.save();
+        ctx.globalAlpha = active ? 1 : 0.25;
+        roundRect(ctx, x, y, 154, 148, 12);
+        ctx.fillStyle = active ? "#ffffff" : "#eef2f6";
+        ctx.fill();
+        ctx.strokeStyle = active ? "#1767d8" : "#d0d7de";
+        ctx.lineWidth = active ? 3 : 1;
+        ctx.stroke();
+        roundRect(ctx, x + 18, y + 18, 44, 44, 22);
+        ctx.fillStyle = active ? "#1767d8" : "#d0d7de";
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 22px Inter, Arial, sans-serif";
+        ctx.fillText(num, x + 33, y + 48);
+        ctx.fillStyle = "#17202a";
+        ctx.font = "800 22px Inter, Arial, sans-serif";
+        ctx.fillText(title, x + 18, y + 88);
+        ctx.fillStyle = "#53606f";
+        ctx.font = "400 15px Inter, Arial, sans-serif";
+        wrapText(body, x + 18, y + 115, 118, 20);
+        ctx.restore();
+        if (index < steps.length - 1 && progress * steps.length >= index + 0.5) {
+          drawArrow(x + 158, y + 74, x + 190, y + 74, "#1767d8");
+        }
+      });
+      roundRect(ctx, 178, 528, 924, 70, 10);
+      ctx.fillStyle = "#17202a";
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 22px Inter, Arial, sans-serif";
+      ctx.fillText("Manual Review is used for missing docs, policy exceptions, high-value claims, late submissions, and uncertainty.", 210, 571);
+    }
+
+    function drawAudit(progress) {
+      drawSceneBase("Audit Trail and MCP-Style Tools", "A separate audit structure records how each final recommendation was produced.");
+      const left = 86;
+      const rows = [
+        ["planning", "llm_tool_planner", "Selected tools for the claim"],
+        ["context_retrieval", "policy_lookup_tool", "Retrieved POL-* context"],
+        ["intermediate_check", "receipt_completeness_tool", "Checked missing receipts"],
+        ["intermediate_check", "per_diem_limit_tool", "Calculated capped deductions"],
+        ["synthesis", "decision_synthesizer", "Built decision and explanation"],
+        ["validation", "output_validator_tool", "Verified exact final schema"],
+      ];
+      rows.forEach(([phase, tool, detail], index) => {
+        const y = 188 + index * 68;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, Math.max(0.2, progress * 6 - index * 0.7));
+        roundRect(ctx, left, y, 1090, 50, 8);
+        ctx.fillStyle = index % 2 ? "#ffffff" : "#eef5ff";
+        ctx.fill();
+        ctx.strokeStyle = "#d0d7de";
+        ctx.stroke();
+        ctx.fillStyle = "#1767d8";
+        ctx.font = "700 18px Inter, Arial, sans-serif";
+        ctx.fillText(phase, left + 22, y + 31);
+        ctx.fillStyle = "#17202a";
+        ctx.font = "700 18px Inter, Arial, sans-serif";
+        ctx.fillText(tool, left + 300, y + 31);
+        ctx.fillStyle = "#53606f";
+        ctx.font = "400 18px Inter, Arial, sans-serif";
+        ctx.fillText(detail, left + 640, y + 31);
+        ctx.restore();
+      });
+      roundRect(ctx, 258, 625, 764, 44, 8);
+      ctx.fillStyle = "#e6f6ef";
+      ctx.fill();
+      ctx.fillStyle = "#12805c";
+      ctx.font = "700 19px Inter, Arial, sans-serif";
+      ctx.fillText("The final JSON remains exact; audit details live beside it for reviewers.", 298, 653);
+    }
+
+    function drawClosing(progress) {
+      ctx.fillStyle = "#17202a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 52px Inter, Arial, sans-serif";
+      ctx.fillText("Ready for Demo", 88, 155);
+      ctx.fillStyle = "#dbeafe";
+      ctx.font = "400 27px Inter, Arial, sans-serif";
+      wrapText("Runnable notebook, live browser UI, policy-grounded results, useful audit trail, and 21 passing tests.", 92, 212, 900, 38);
+      const stats = [
+        ["5", "sample claims"],
+        ["21", "tests passing"],
+        ["9", "required JSON fields"],
+        ["POL-*", "grounded references"],
+      ];
+      stats.forEach(([value, label], index) => {
+        const x = 95 + index * 285;
+        const y = 400;
+        roundRect(ctx, x, y, 220, 116, 12);
+        ctx.fillStyle = index % 2 ? "#e6f6ef" : "#eef5ff";
+        ctx.fill();
+        ctx.fillStyle = index % 2 ? "#12805c" : "#1767d8";
+        ctx.font = "800 42px Inter, Arial, sans-serif";
+        ctx.fillText(value, x + 24, y + 58);
+        ctx.fillStyle = "#344054";
+        ctx.font = "700 18px Inter, Arial, sans-serif";
+        ctx.fillText(label, x + 24, y + 88);
+      });
     }
 
     function findFrame(time) {
@@ -318,8 +524,18 @@ function recorderPage() {
 
     function draw(time) {
       const { frame, progress } = findFrame(time);
-      if (frame.type === "architecture") {
+      if (frame.type === "title") {
+        drawTitleScene(progress);
+      } else if (frame.type === "architecture") {
         drawArchitecture(progress);
+      } else if (frame.type === "techStack") {
+        drawTechStack(progress);
+      } else if (frame.type === "agentFlow") {
+        drawAgentFlow(progress);
+      } else if (frame.type === "audit") {
+        drawAudit(progress);
+      } else if (frame.type === "closing") {
+        drawClosing(progress);
       } else {
         const image = loaded.get(frame.image);
         ctx.fillStyle = "#f3f6fa";
@@ -466,7 +682,7 @@ function recorderPage() {
         const response = await fetch("/save", { method: "POST", body: blob });
         if (!response.ok) throw new Error(await response.text());
         statusEl.textContent = "Saved video.";
-        document.title = "MSG demo video saved";
+        document.title = "santhosh demo video saved";
       };
 
       recorder.start(250);
@@ -476,33 +692,33 @@ function recorderPage() {
           statusEl.textContent = error.message;
         });
       }
-      const start = performance.now();
-      function tick(now) {
-        const elapsed = Math.min((now - start) / 1000, totalDuration);
+      let frameIndex = 0;
+      const totalFrames = Math.ceil(totalDuration * fps);
+      const interval = setInterval(() => {
+        const elapsed = Math.min(frameIndex / fps, totalDuration);
         draw(elapsed);
         statusEl.textContent = "Recording " + elapsed.toFixed(1) + "s / " + totalDuration + "s";
-        if (elapsed < totalDuration) {
-          requestAnimationFrame(tick);
-        } else {
+        frameIndex += 1;
+        if (frameIndex > totalFrames) {
+          clearInterval(interval);
           draw(totalDuration);
           recorder.stop();
         }
-      }
-      requestAnimationFrame(tick);
+      }, 1000 / fps);
     }
 
     startButton.addEventListener("click", () => {
       startRecording().catch((error) => {
         console.error(error);
         statusEl.textContent = error.message;
-        document.title = "MSG demo video failed";
+        document.title = "santhosh demo video failed";
       });
     });
 
     setup().catch((error) => {
       console.error(error);
       statusEl.textContent = error.message;
-      document.title = "MSG demo video failed";
+      document.title = "santhosh demo video failed";
     });
   </script>
 </body>
