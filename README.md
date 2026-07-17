@@ -276,48 +276,6 @@ Recommended production AI boundary:
 - Use deterministic tools for amounts, thresholds, policy caps, and final validation.
 - Keep policy ids and audit trails attached to every decision.
 
-## Assumptions
-
-- Expense dates are represented by the trip end date for timeliness checks.
-- Trip-day and trip-night counts are inferred from claim dates or explicit item descriptions.
-- `receipt_attached` is treated as the receipt signal because mock receipt files are not provided.
-- For Manual Review, `approved_amount` is provisional and not a final payment instruction.
-- Business-class airfare is routed to Manual Review rather than automatically deducted because pre-approval may exist.
-- Missing required receipts route to Manual Review rather than automatic rejection.
-
-## Known Limitations
-
-- No real OCR or receipt content extraction.
-- No receipt authenticity or duplicate receipt checks.
-- No database or persistent audit log.
-- No authentication or role-based access control.
-- No reviewer assignment or approval workflow.
-- No currency conversion.
-- No tax, tip, or country-specific travel policy handling.
-- No policy versioning or effective-date management.
-- No live LLM integration in the local prototype.
-
-## Suggested Improvements
-
-- Add a policy traceability matrix to the notebook.
-- Add line-item calculation breakdowns for each claim.
-- Define a formal confidence scoring rubric.
-- Persist audit trails in SQLite or another lightweight store.
-- Add OCR or receipt metadata ingestion.
-- Add duplicate claim and duplicate receipt detection.
-- Add reviewer workflow for Manual Review decisions.
-- Add a bounded LLM layer for natural-language claim intake and policy Q&A.
-- Add production security controls for PII and financial data.
-
-## Viva / Interview Talking Points
-
-- The project prioritizes reliability and auditability over using an LLM for financial calculations.
-- The agent pattern is visible through explicit tool planning, tool execution, synthesis, and output validation.
-- Manual Review is used as a safety mechanism for uncertainty and policy exceptions.
-- `POL-*` references make decisions explainable and reviewable.
-- The generated HTML app demonstrates a usable interface without requiring a backend server.
-- The test suite proves that key assignment behavior is repeatable.
-
 ## Quick Commands
 
 ```powershell
