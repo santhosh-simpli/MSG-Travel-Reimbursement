@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "santhosh-travel-reimbursement": {
+      "command": "python",
+      "args": [
+        "tools/travel_claim_mcp_server.py"
+      ],
+      "cwd": "."
+    }
+  }
+}

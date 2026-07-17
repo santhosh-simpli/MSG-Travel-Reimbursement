@@ -431,6 +431,7 @@ def build_interactive_panel(policy, sample_claim):
         const missingDocs = [];
         let ineligibleDeduction = 0;
         let capDeduction = 0;
+        const ineligibleDetails = [];
         let unknownCategory = false;
         let allIneligible = true;
         let hasEligibleItem = false;
@@ -448,6 +449,7 @@ def build_interactive_panel(policy, sample_claim):
           } else if (POLICY["POL-CAT-02"].ineligible_categories.includes(category)) {
             addRef(policyRefs, "POL-CAT-02");
             ineligibleDeduction = money(ineligibleDeduction + amount);
+            ineligibleDetails.push(`${category} is not eligible for reimbursement under POL-CAT-02, so $${amount.toFixed(2)} cannot be reimbursed.`);
           } else {
             unknownCategory = true;
             allIneligible = false;
@@ -507,6 +509,7 @@ def build_interactive_panel(policy, sample_claim):
         const totalClaimed = money(claim.items.reduce((sum, item) => sum + Number(item.amount || 0), 0));
         const deterministicDeduction = money(ineligibleDeduction + capDeduction);
         const candidateApproved = money(Math.max(totalClaimed - deterministicDeduction, 0));
+        const ineligibleExplanation = ineligibleDetails.join(" ");
 
         if (candidateApproved > POLICY["POL-APR-03"].min) {
           addRef(policyRefs, "POL-APR-03");
@@ -528,19 +531,22 @@ def build_interactive_panel(policy, sample_claim):
           approvedAmount = 0;
           deductedAmount = totalClaimed;
           confidence = 0.93;
-          explanation = "All submitted items are explicitly ineligible under the policy.";
+          explanation = `All submitted items are explicitly ineligible under the policy. ${ineligibleExplanation}`;
         } else if (manualReasons.length) {
           decision = "MANUAL_REVIEW";
           approvedAmount = candidateApproved;
           deductedAmount = deterministicDeduction;
           confidence = missingDocs.length ? 0.61 : 0.68;
-          explanation = `Manual review required: ${[...new Set(manualReasons)].join(" ")} Provisional policy math identifies $${approvedAmount.toFixed(2)} as potentially reimbursable and $${deductedAmount.toFixed(2)} as deterministic deductions before reviewer action.`;
-        } else if (capDeduction > 0) {
+          explanation = `Manual review required: ${[...new Set(manualReasons)].join(" ")} ${ineligibleExplanation} Provisional policy math identifies $${approvedAmount.toFixed(2)} as potentially reimbursable and $${deductedAmount.toFixed(2)} as deterministic deductions before reviewer action.`;
+        } else if (deterministicDeduction > 0) {
           decision = "PARTIAL_APPROVE";
           approvedAmount = candidateApproved;
           deductedAmount = deterministicDeduction;
           confidence = 0.88;
-          explanation = `Claim is business-related and documented, but $${deductedAmount.toFixed(2)} exceeds per-diem or category limits.`;
+          const deductionReasons = [];
+          if (ineligibleExplanation) deductionReasons.push(ineligibleExplanation);
+          if (capDeduction > 0) deductionReasons.push(`$${capDeduction.toFixed(2)} exceeds per-diem or category limits.`);
+          explanation = `Claim is partially approvable, but ${deductionReasons.join(" ")}`;
         } else {
           decision = "APPROVE";
           approvedAmount = candidateApproved;

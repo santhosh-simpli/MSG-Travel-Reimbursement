@@ -1,5 +1,6 @@
 import io
 import json
+import subprocess
 import sys
 import types
 import unittest
@@ -268,6 +269,29 @@ class TravelReimbursementAgentTests(unittest.TestCase):
         self.assertEqual(result["decision"], "MANUAL_REVIEW")
         self.assertIn("office_supplies is not explicitly mapped", result["explanation"])
 
+    def test_ineligible_category_explanation_is_explicit(self):
+        deterministic_agent = self.ns["SanthoshTravelReimbursementAgent"](self.ns["POLICY"], use_llm=False)
+        result = deterministic_agent.evaluate_claim(
+            {
+                "claim_id": "TST-INELIGIBLE-MIXED",
+                "employee": "Test",
+                "purpose": "Client travel with ineligible item",
+                "trip_start": "2026-06-01",
+                "trip_end": "2026-06-01",
+                "submitted": "2026-06-03",
+                "items": [
+                    {"category": "meals", "description": "Business lunch", "amount": 60.0, "receipt_attached": True},
+                    {"category": "alcohol", "description": "Wine with dinner", "amount": 80.0, "receipt_attached": True},
+                ],
+            }
+        )
+        self.assertEqual(result["decision"], "PARTIAL_APPROVE")
+        self.assertEqual(result["approved_amount"], 60.0)
+        self.assertEqual(result["deducted_amount"], 80.0)
+        self.assertIn("alcohol is not eligible for reimbursement", result["explanation"])
+        self.assertIn("cannot be reimbursed", result["explanation"])
+        self.assertIn("POL-CAT-02", result["policy_refs"])
+
     def test_director_threshold_routes_to_manual_review_even_when_compliant(self):
         result = self.evaluate_custom_claim(
             {
@@ -381,6 +405,8 @@ class HtmlGenerationTests(unittest.TestCase):
         self.assertIn("function autoApprovalSuggestion(result)", html_text)
         self.assertIn('document.getElementById("summarySuggestion").textContent = autoApprovalSuggestion(result);', html_text)
         self.assertIn("claimResult.textContent = JSON.stringify(result, null, 2);", html_text)
+        self.assertIn("is not eligible for reimbursement under POL-CAT-02", html_text)
+        self.assertIn("cannot be reimbursed", html_text)
 
     def test_html_generator_outputs_visible_audit_trail(self):
         import run_notebook_as_html
@@ -396,6 +422,52 @@ class HtmlGenerationTests(unittest.TestCase):
         self.assertIn("intermediate_check", html_text)
         self.assertIn("tools_called", html_text)
         self.assertIn("window.lastClaimAuditTrail = buildClaimAuditTrail", html_text)
+
+    def test_repo_mcp_server_exposes_claim_tools(self):
+        request_lines = [
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "evaluate_claim",
+                        "arguments": {
+                            "claim": {
+                                "claim_id": "TST-MCP",
+                                "employee": "Test",
+                                "purpose": "Client lunch",
+                                "trip_start": "2026-06-01",
+                                "trip_end": "2026-06-01",
+                                "submitted": "2026-06-03",
+                                "items": [
+                                    {"category": "alcohol", "description": "Wine", "amount": 80.0, "receipt_attached": True}
+                                ],
+                            }
+                        },
+                    },
+                }
+            ),
+        ]
+        completed = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "travel_claim_mcp_server.py")],
+            input="\n".join(request_lines) + "\n",
+            text=True,
+            capture_output=True,
+            timeout=25,
+            cwd=ROOT,
+            check=True,
+        )
+        responses = [json.loads(line) for line in completed.stdout.splitlines() if line.strip()]
+        tool_names = {tool["name"] for tool in responses[1]["result"]["tools"]}
+        result = responses[2]["result"]["structuredContent"]["result"]
+
+        self.assertIn("evaluate_claim", tool_names)
+        self.assertIn("policy_lookup", tool_names)
+        self.assertEqual(result["decision"], "REJECT")
+        self.assertIn("not eligible for reimbursement", result["explanation"])
 
 
 if __name__ == "__main__":

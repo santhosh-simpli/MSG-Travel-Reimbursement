@@ -13,7 +13,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
-def load_agent():
+CORE_NAMESPACE = None
+AGENT = None
+
+
+def load_core_namespace():
     from run_notebook_as_html import install_ipython_display_stub
 
     install_ipython_display_stub()
@@ -24,11 +28,28 @@ def load_agent():
             if cell.get("cell_type") != "code":
                 continue
             source = "".join(cell.get("source", []))
+            if "agent = SanthoshTravelReimbursementAgent(POLICY)" in source:
+                source = source.split("agent = SanthoshTravelReimbursementAgent(POLICY)", 1)[0]
             exec(compile(source, f"{NOTEBOOK.name}:cell-{index}", "exec"), namespace)
-    return namespace["SanthoshTravelReimbursementAgent"](namespace["POLICY"])
+            # Stop once the core agent cell is loaded; later notebook cells are demos.
+            if "class SanthoshTravelReimbursementAgent:" in source:
+                break
+    return namespace
 
 
-AGENT = load_agent()
+def get_core_namespace():
+    global CORE_NAMESPACE
+    if CORE_NAMESPACE is None:
+        CORE_NAMESPACE = load_core_namespace()
+    return CORE_NAMESPACE
+
+
+def get_agent():
+    global AGENT
+    if AGENT is None:
+        namespace = get_core_namespace()
+        AGENT = namespace["SanthoshTravelReimbursementAgent"](namespace["POLICY"])
+    return AGENT
 
 
 class TravelClaimApiHandler(BaseHTTPRequestHandler):
@@ -36,7 +57,7 @@ class TravelClaimApiHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/health":
-            self.write_json(200, {"status": "ok", "service": "travel-claim-api"})
+            self.write_json(200, {"status": "ok", "service": "travel-claim-api", "agent_loaded": AGENT is not None})
             return
         self.write_json(404, {"error": "Not found. Use POST /api/evaluate-claim."})
 
@@ -49,7 +70,7 @@ class TravelClaimApiHandler(BaseHTTPRequestHandler):
             claim = body.get("claim", body) if isinstance(body, dict) else None
             if not isinstance(claim, dict):
                 raise ValueError("Request body must be a claim object or {\"claim\": {...}}.")
-            result = AGENT.evaluate_claim(claim)
+            result = get_agent().evaluate_claim(claim)
             self.write_json(200, {"result": result})
         except Exception as exc:
             self.write_json(400, {"error": str(exc)})

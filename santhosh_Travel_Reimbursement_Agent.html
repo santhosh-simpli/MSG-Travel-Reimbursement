@@ -833,6 +833,7 @@
         const missingDocs = [];
         let ineligibleDeduction = 0;
         let capDeduction = 0;
+        const ineligibleDetails = [];
         let unknownCategory = false;
         let allIneligible = true;
         let hasEligibleItem = false;
@@ -850,6 +851,7 @@
           } else if (POLICY["POL-CAT-02"].ineligible_categories.includes(category)) {
             addRef(policyRefs, "POL-CAT-02");
             ineligibleDeduction = money(ineligibleDeduction + amount);
+            ineligibleDetails.push(`${category} is not eligible for reimbursement under POL-CAT-02, so $${amount.toFixed(2)} cannot be reimbursed.`);
           } else {
             unknownCategory = true;
             allIneligible = false;
@@ -909,6 +911,7 @@
         const totalClaimed = money(claim.items.reduce((sum, item) => sum + Number(item.amount || 0), 0));
         const deterministicDeduction = money(ineligibleDeduction + capDeduction);
         const candidateApproved = money(Math.max(totalClaimed - deterministicDeduction, 0));
+        const ineligibleExplanation = ineligibleDetails.join(" ");
 
         if (candidateApproved > POLICY["POL-APR-03"].min) {
           addRef(policyRefs, "POL-APR-03");
@@ -930,19 +933,22 @@
           approvedAmount = 0;
           deductedAmount = totalClaimed;
           confidence = 0.93;
-          explanation = "All submitted items are explicitly ineligible under the policy.";
+          explanation = `All submitted items are explicitly ineligible under the policy. ${ineligibleExplanation}`;
         } else if (manualReasons.length) {
           decision = "MANUAL_REVIEW";
           approvedAmount = candidateApproved;
           deductedAmount = deterministicDeduction;
           confidence = missingDocs.length ? 0.61 : 0.68;
-          explanation = `Manual review required: ${[...new Set(manualReasons)].join(" ")} Provisional policy math identifies $${approvedAmount.toFixed(2)} as potentially reimbursable and $${deductedAmount.toFixed(2)} as deterministic deductions before reviewer action.`;
-        } else if (capDeduction > 0) {
+          explanation = `Manual review required: ${[...new Set(manualReasons)].join(" ")} ${ineligibleExplanation} Provisional policy math identifies $${approvedAmount.toFixed(2)} as potentially reimbursable and $${deductedAmount.toFixed(2)} as deterministic deductions before reviewer action.`;
+        } else if (deterministicDeduction > 0) {
           decision = "PARTIAL_APPROVE";
           approvedAmount = candidateApproved;
           deductedAmount = deterministicDeduction;
           confidence = 0.88;
-          explanation = `Claim is business-related and documented, but $${deductedAmount.toFixed(2)} exceeds per-diem or category limits.`;
+          const deductionReasons = [];
+          if (ineligibleExplanation) deductionReasons.push(ineligibleExplanation);
+          if (capDeduction > 0) deductionReasons.push(`$${capDeduction.toFixed(2)} exceeds per-diem or category limits.`);
+          explanation = `Claim is partially approvable, but ${deductionReasons.join(" ")}`;
         } else {
           decision = "APPROVE";
           approvedAmount = candidateApproved;
@@ -1500,7 +1506,7 @@
       &quot;POL-APR-01&quot;
     ],
     &quot;confidence&quot;: 0.93,
-    &quot;explanation&quot;: &quot;All submitted items are explicitly ineligible under the policy.&quot;,
+    &quot;explanation&quot;: &quot;All submitted items are explicitly ineligible under the policy. spa is not eligible for reimbursement under POL-CAT-02, so $300.00 cannot be reimbursed. minibar is not eligible for reimbursement under POL-CAT-02, so $80.00 cannot be reimbursed.&quot;,
     &quot;tools_used&quot;: [
       &quot;llm_tool_planner&quot;,
       &quot;policy_lookup_tool&quot;,
@@ -1530,7 +1536,7 @@
       &quot;POL-APR-02&quot;
     ],
     &quot;confidence&quot;: 0.88,
-    &quot;explanation&quot;: &quot;Claim is business-related and documented, but $100.00 exceeds per-diem or category limits.&quot;,
+    &quot;explanation&quot;: &quot;Claim is partially approvable, but $100.00 exceeds per-diem or category limits.&quot;,
     &quot;tools_used&quot;: [
       &quot;llm_tool_planner&quot;,
       &quot;policy_lookup_tool&quot;,
@@ -1590,7 +1596,7 @@
       &quot;POL-APR-01&quot;
     ],
     &quot;confidence&quot;: 0.93,
-    &quot;explanation&quot;: &quot;All submitted items are explicitly ineligible under the policy.&quot;,
+    &quot;explanation&quot;: &quot;All submitted items are explicitly ineligible under the policy. spa is not eligible for reimbursement under POL-CAT-02, so $300.00 cannot be reimbursed. minibar is not eligible for reimbursement under POL-CAT-02, so $80.00 cannot be reimbursed.&quot;,
     &quot;tools_used&quot;: [
       &quot;llm_tool_planner&quot;,
       &quot;policy_lookup_tool&quot;,
@@ -1620,7 +1626,7 @@
       &quot;POL-APR-02&quot;
     ],
     &quot;confidence&quot;: 0.88,
-    &quot;explanation&quot;: &quot;Claim is business-related and documented, but $100.00 exceeds per-diem or category limits.&quot;,
+    &quot;explanation&quot;: &quot;Claim is partially approvable, but $100.00 exceeds per-diem or category limits.&quot;,
     &quot;tools_used&quot;: [
       &quot;llm_tool_planner&quot;,
       &quot;policy_lookup_tool&quot;,
