@@ -4,6 +4,8 @@ AI-assisted travel reimbursement review prototype for the GenAI Developer Candid
 
 The app evaluates the five provided travel reimbursement claims against embedded MSG travel policy rules and returns structured recommendations with policy references, approved amounts, deductions, missing documents, confidence scores, explanations, and tools used.
 
+Watch the Demo Video here: https://github.com/santhosh-simpli/MSG-Travel-Reimbursement/blob/Assignment-initial/demo/output/MSG_Travel_Reimbursement_Agent_Demo_With_Voiceover_Architecture.mp4
+
 ## What This App Does
 
 - Accepts travel reimbursement claims as JSON.
